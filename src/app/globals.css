@@ -13,6 +13,10 @@
   --surface: #ffffff;
   --surface-raised: #fcfbf9;
   --surface-subtle: #f3f1ec;
+  --roadmap-completed: #28613a;
+  --roadmap-completed-accent: #36764a;
+  --roadmap-completed-hover: #438458;
+  --roadmap-completed-text: #ffffff;
   --color-scheme: light;
   --status-green: #2e9b69;
   --status-yellow: #e6a832;
@@ -31,6 +35,10 @@ html[data-theme="dark"] {
   --surface: #242927;
   --surface-raised: #2b312e;
   --surface-subtle: #343b37;
+  --roadmap-completed: #215b36;
+  --roadmap-completed-accent: #326d43;
+  --roadmap-completed-hover: #3c7c4c;
+  --roadmap-completed-text: #f1ece5;
   --status-green: #53c58d;
   --status-yellow: #f0bf50;
   --status-red: #f07e70;
@@ -49,6 +57,10 @@ html[data-theme="dark"] {
     --surface: #242927;
     --surface-raised: #2b312e;
     --surface-subtle: #343b37;
+    --roadmap-completed: #215b36;
+    --roadmap-completed-accent: #326d43;
+    --roadmap-completed-hover: #3c7c4c;
+    --roadmap-completed-text: #f1ece5;
     --status-green: #53c58d;
     --status-yellow: #f0bf50;
     --status-red: #f07e70;
@@ -98,6 +110,24 @@ body {
 
 [data-theme="dark"] .bg-forest {
   background-color: #76502f;
+}
+
+.roadmap-step-completed {
+  background-color: var(--roadmap-completed);
+}
+
+.roadmap-step-completed .text-ink,
+.roadmap-step-completed .text-muted,
+.roadmap-step-completed .text-forest {
+  color: var(--roadmap-completed-text);
+}
+
+.roadmap-completed-accent {
+  background-color: var(--roadmap-completed-accent);
+}
+
+.roadmap-completed-accent:hover {
+  background-color: var(--roadmap-completed-hover);
 }
 
 [data-theme="dark"] [class*="bg-[#f"] {
@@ -152,6 +182,10 @@ body {
 
   html[data-theme="system"] .bg-forest {
     background-color: #76502f;
+  }
+
+  html[data-theme="system"] .roadmap-step-completed {
+    background-color: var(--roadmap-completed);
   }
 
   html[data-theme="system"] [class*="bg-[#f"] {

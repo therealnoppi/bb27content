@@ -3,6 +3,7 @@
 import {
   ArrowRight,
   CalendarDays,
+  Check,
   ChevronRight,
   Compass,
   Download,
@@ -51,7 +52,7 @@ type Comment = {
   message: string;
   created_at: string;
 };
-type Step = RoadmapStepConfig & { status: TrafficStatus; comments: Comment[] };
+type Step = RoadmapStepConfig & { status: TrafficStatus; completed: boolean; comments: Comment[] };
 type Tab = "roadmap" | "documents" | "calendar" | "access" | "teamchat" | "versions";
 type Role = "member" | "admin";
 type DocumentEntry = {
@@ -353,6 +354,20 @@ export function RoadmapApp() {
     refreshActivity();
   }
 
+  async function updateCompletion(stepId: string, completed: boolean) {
+    setError("");
+    const response = await fetch(`/api/roadmap/${stepId}/completed`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ completed }),
+    });
+    if (!response.ok) throw new Error(await responseError(response));
+    setSteps((current) =>
+      current.map((step) => (step.id === stepId ? { ...step, completed } : step)),
+    );
+    refreshActivity();
+  }
+
   async function addComment(stepId: string, comment: Comment) {
     setSteps((current) =>
       current.map((step) =>
@@ -607,37 +622,53 @@ export function RoadmapApp() {
                         <span className={`absolute -left-[36px] top-7 grid h-[24px] w-[24px] place-items-center rounded-full border-[5px] border-canvas bg-white shadow-sm sm:-left-[44px] sm:h-[30px] sm:w-[30px]`}>
                           <span className={`h-2.5 w-2.5 rounded-full status-${step.status}`} />
                         </span>
-                        <button
-                          onClick={() => setSelected(step)}
-                          className="group w-full rounded-[22px] border border-line bg-white p-5 text-left shadow-sm transition duration-200 hover:-translate-y-0.5 hover:border-[#cbd9ce] hover:shadow-card active:translate-y-0 sm:p-6"
-                        >
-                          <div className="flex items-start gap-4">
-                            <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-[#eff5ef] text-forest transition group-hover:bg-lime">
-                              <Icon size={20} strokeWidth={1.8} />
-                            </span>
-                            <div className="min-w-0 flex-1">
-                              <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-                                <span className="text-[10px] font-bold uppercase tracking-[0.14em] text-muted">
-                                  Phase {String(index + 1).padStart(2, "0")}
-                                </span>
-                                {isPast && <span className="rounded-full bg-[#eef4ed] px-2 py-0.5 text-[10px] font-semibold text-forest">Vergangen</span>}
-                                <span className="ml-auto flex items-center gap-2 text-xs font-semibold text-ink">
-                                  <span className={`h-2 w-2 rounded-full status-${step.status}`} />
-                                  <span className="hidden sm:inline">{statusLabels[step.status]}</span>
-                                </span>
-                              </div>
-                              <div className="mt-2 flex items-center justify-between gap-3">
-                                <h3 className="text-base font-semibold tracking-tight text-ink sm:text-lg">{step.title}</h3>
-                                <ChevronRight className="shrink-0 text-muted transition group-hover:translate-x-1 group-hover:text-forest" size={18} />
-                              </div>
-                              <p className="mt-2 line-clamp-2 max-w-[650px] text-sm leading-6 text-muted">{step.description}</p>
-                              <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-muted">
-                                <span className="flex items-center gap-1.5"><CalendarDays size={14} />{monthLabel(step.month, step.year)}</span>
-                                <span className="flex items-center gap-1.5"><MessageCircle size={14} />{step.comments.length} {step.comments.length === 1 ? "Kommentar" : "Kommentare"}</span>
+                        <div className={`rounded-[22px] border border-line p-5 shadow-sm transition duration-200 hover:-translate-y-0.5 hover:border-[#cbd9ce] hover:shadow-card sm:p-6 ${step.completed ? "roadmap-step-completed" : "bg-white"}`}>
+                          <button
+                            onClick={() => setSelected(step)}
+                            className="group w-full text-left active:translate-y-0"
+                          >
+                            <div className="flex items-start gap-4">
+                              <span className={`grid h-11 w-11 shrink-0 place-items-center rounded-2xl text-forest transition ${step.completed ? "roadmap-completed-accent" : "bg-[#eff5ef] group-hover:bg-lime"}`}>
+                                <Icon size={20} strokeWidth={1.8} />
+                              </span>
+                              <div className="min-w-0 flex-1">
+                                <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+                                  <span className="text-[10px] font-bold uppercase tracking-[0.14em] text-muted">
+                                    Phase {String(index + 1).padStart(2, "0")}
+                                  </span>
+                                  {isPast && <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold text-forest ${step.completed ? "roadmap-completed-accent" : "bg-[#eef4ed]"}`}>Vergangen</span>}
+                                  {step.completed && <span className="roadmap-completed-accent rounded-full px-2 py-0.5 text-[10px] font-semibold text-forest">Erledigt</span>}
+                                  <span className="ml-auto flex items-center gap-2 text-xs font-semibold text-ink">
+                                    <span className={`h-2 w-2 rounded-full status-${step.status}`} />
+                                    <span className="hidden sm:inline">{statusLabels[step.status]}</span>
+                                  </span>
+                                </div>
+                                <div className="mt-2 flex items-center justify-between gap-3">
+                                  <h3 className={`text-base font-semibold tracking-tight text-ink sm:text-lg ${step.completed ? "line-through decoration-2" : ""}`}>{step.title}</h3>
+                                  <ChevronRight className="shrink-0 text-muted transition group-hover:translate-x-1 group-hover:text-forest" size={18} />
+                                </div>
+                                <p className={`mt-2 line-clamp-2 max-w-[650px] text-sm leading-6 text-muted ${step.completed ? "line-through" : ""}`}>{step.description}</p>
+                                <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-muted">
+                                  <span className="flex items-center gap-1.5"><CalendarDays size={14} />{monthLabel(step.month, step.year)}</span>
+                                  <span className="flex items-center gap-1.5"><MessageCircle size={14} />{step.comments.length} {step.comments.length === 1 ? "Kommentar" : "Kommentare"}</span>
+                                </div>
                               </div>
                             </div>
-                          </div>
-                        </button>
+                          </button>
+                          {role === "admin" && (
+                            <div className="mt-4 flex justify-end border-t border-line pt-3">
+                              <button
+                                type="button"
+                                onClick={() => void updateCompletion(step.id, !step.completed).catch((cause) => setError(cause instanceof Error ? cause.message : "Der Erledigt-Status konnte nicht gespeichert werden."))}
+                                className={`inline-flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-semibold transition ${step.completed ? "roadmap-completed-accent text-muted" : "bg-forest text-white hover:bg-[#174c3e]"}`}
+                                aria-label={step.completed ? `${step.title} als offen markieren` : `${step.title} als erledigt markieren`}
+                              >
+                                <Check size={14} />
+                                {step.completed ? "Als offen markieren" : "Erledigt"}
+                              </button>
+                            </div>
+                          )}
+                        </div>
                       </div>
                     );
                   })}
@@ -683,6 +714,7 @@ export function RoadmapApp() {
           displayName={displayName}
           onClose={() => setSelected(null)}
           onStatusChange={updateStatus}
+          onCompletionChange={updateCompletion}
           onAddComment={addComment}
           onDeleteComment={deleteComment}
         />
@@ -1145,6 +1177,7 @@ function StepDialog({
   displayName,
   onClose,
   onStatusChange,
+  onCompletionChange,
   onAddComment,
   onDeleteComment,
 }: {
@@ -1153,6 +1186,7 @@ function StepDialog({
   displayName: string | null;
   onClose: () => void;
   onStatusChange: (id: string, status: TrafficStatus) => Promise<void>;
+  onCompletionChange: (id: string, completed: boolean) => Promise<void>;
   onAddComment: (id: string, comment: Comment) => Promise<void>;
   onDeleteComment: (stepId: string, commentId: string) => Promise<void>;
 }) {
@@ -1238,6 +1272,18 @@ function StepDialog({
     }
   }
 
+  async function changeCompletion(completed: boolean) {
+    setSavingStatus(true);
+    setLocalError("");
+    try {
+      await onCompletionChange(step.id, completed);
+    } catch (cause) {
+      setLocalError(cause instanceof Error ? cause.message : "Der Erledigt-Status konnte nicht gespeichert werden.");
+    } finally {
+      setSavingStatus(false);
+    }
+  }
+
   async function removeComment(commentId: string) {
     if (!window.confirm("Diesen Kommentar wirklich löschen? Dieser Vorgang kann nicht rückgängig gemacht werden.")) return;
     setLocalError("");
@@ -1271,8 +1317,8 @@ function StepDialog({
             <span className="rounded-full bg-[#eaf0e8] px-3 py-1.5 font-semibold text-forest">Phase {String(step.order).padStart(2, "0")}</span>
             <span className="flex items-center gap-1.5"><CalendarDays size={14} />{monthLabel(step.month, step.year)}</span>
           </div>
-          <h2 id="step-title" className="mt-4 text-3xl font-semibold leading-tight tracking-[-0.04em] text-ink">{step.title}</h2>
-          <p className="mt-3 max-w-[600px] text-sm leading-6 text-muted">{step.description}</p>
+          <h2 id="step-title" className={`mt-4 text-3xl font-semibold leading-tight tracking-[-0.04em] text-ink ${step.completed ? "line-through decoration-2" : ""}`}>{step.title}</h2>
+          <p className={`mt-3 max-w-[600px] text-sm leading-6 text-muted ${step.completed ? "line-through" : ""}`}>{step.description}</p>
 
           <div className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-white p-4">
             <div>
@@ -1283,20 +1329,31 @@ function StepDialog({
               </p>
             </div>
             {isAdmin ? (
-              <label className="flex items-center gap-2 text-xs font-semibold text-muted">
-                Ändern
-                <select
+              <div className="flex flex-wrap items-center gap-3">
+                <button
+                  type="button"
                   disabled={savingStatus}
-                  value={step.status}
-                  onChange={(event) => changeStatus(event.target.value as TrafficStatus)}
-                  className="rounded-lg border border-line bg-white px-3 py-2 text-xs font-semibold text-ink disabled:opacity-60"
-                  aria-label="Roadmap-Status ändern"
+                  onClick={() => void changeCompletion(!step.completed)}
+                  className={`inline-flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-semibold transition disabled:opacity-60 ${step.completed ? "bg-[#f3f5f2] text-muted hover:bg-[#e9ede8]" : "bg-forest text-white hover:bg-[#174c3e]"}`}
                 >
-                  <option value="green">Grün — im Plan</option>
-                  <option value="yellow">Gelb — im Blick</option>
-                  <option value="red">Rot — kritisch</option>
-                </select>
-              </label>
+                  <Check size={14} />
+                  {step.completed ? "Als offen markieren" : "Erledigt"}
+                </button>
+                <label className="flex items-center gap-2 text-xs font-semibold text-muted">
+                  Ändern
+                  <select
+                    disabled={savingStatus}
+                    value={step.status}
+                    onChange={(event) => changeStatus(event.target.value as TrafficStatus)}
+                    className="rounded-lg border border-line bg-white px-3 py-2 text-xs font-semibold text-ink disabled:opacity-60"
+                    aria-label="Roadmap-Status ändern"
+                  >
+                    <option value="green">Grün — im Plan</option>
+                    <option value="yellow">Gelb — im Blick</option>
+                    <option value="red">Rot — kritisch</option>
+                  </select>
+                </label>
+              </div>
             ) : (
               <span className="rounded-full bg-[#f4f6f2] px-3 py-2 text-[11px] font-medium text-muted">Status für alle sichtbar</span>
             )}

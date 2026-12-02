@@ -12,12 +12,13 @@ export async function GET() {
     const db = supabase();
     const [{ data: statuses, error: statusError }, comments] =
       await Promise.all([
-        db.from("roadmap_status").select("step_id, status"),
+        db.from("roadmap_status").select("step_id, status, completed"),
         loadAllComments(db),
       ]);
     if (statusError) throw statusError;
 
     const statusMap = new Map((statuses ?? []).map((item) => [item.step_id, item.status]));
+    const completedMap = new Map((statuses ?? []).map((item) => [item.step_id, item.completed]));
     const commentMap = new Map<string, typeof comments>();
     for (const comment of comments) {
       const current = commentMap.get(comment.step_id) ?? [];
@@ -31,6 +32,7 @@ export async function GET() {
       .map((step) => ({
         ...step,
         status: statusMap.get(step.id) ?? "green",
+        completed: completedMap.get(step.id) ?? false,
         comments: commentMap.get(step.id) ?? [],
       }));
 
